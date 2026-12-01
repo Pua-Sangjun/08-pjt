@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="theme-color" content="#23392F">
+  <title>작은 서재</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2323392F'/><rect x='7' y='7' width='5' height='19' fill='%237B2E2E'/><rect x='13' y='10' width='4' height='16' fill='%23B08A3E'/><rect x='18' y='6' width='6' height='20' fill='%232F4A6B'/><rect x='5' y='26' width='22' height='2' fill='%23C9A15A'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --wall: #23392F;
+      --wall-deep: #1A2C24;
+      --on-wall: #EEE7D7;
+      --on-wall-soft: #A9BBB0;
+      --wood: #6B4429;
+      --wood-hi: #8A5A37;
+      --wood-lo: #3E2617;
+      --cavity: #22160E;
+      --brass: #C9A15A;
+      --brass-hi: #EBCF8F;
+      --paper: #F4EEE1;
+      --card: #FDFDFB;
+      --ink: #1E2A4A;
+      --ink-soft: #5B6474;
+      --rule: #BFD5E8;
+      --rule-red: #C8423F;
+      --stamp: #6A4C9C;
+      --line: 32px;
+      --serif: 'Noto Serif KR', 'AppleMyungjo', serif;
+      --sans: 'Pretendard Variable', Pretendard, -apple-system, system-ui, sans-serif;
+      --bs-body-font-family: var(--sans);
+      --bs-body-color: var(--on-wall);
+      --bs-body-bg: var(--wall);
+      --bs-focus-ring-color: rgba(201, 161, 90, .45);
+    }
+    html { color-scheme: dark; overflow-x: clip; } /* 화면 밖으로 나간 미리보기 카드가 가로 스크롤을 만들지 않게 */
+    /* 종이 위 입력칸(날짜 달력 아이콘 등)은 항상 밝은 테마로 그린다 */
+    .paper, .index-card { color-scheme: light; }
+    body {
+      color: var(--on-wall); line-height: 1.6; -webkit-font-smoothing: antialiased;
+      word-break: keep-all; overflow-wrap: anywhere;
+      background: repeating-linear-gradient(90deg, rgba(255,255,255,.018) 0 2px, transparent 2px 26px), var(--wall);
+    }
+    a { color: inherit; text-underline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+    #app:focus { outline: none; } /* 화면 전환 시 스크린리더용으로만 포커스를 옮긴다 */
+    h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+
+    .paper, .index-card { color: var(--ink); }
+    .paper a, .index-card a { color: var(--ink); }
+    .paper :focus-visible, .index-card :focus-visible { outline-color: var(--stamp); }
+
+    .masthead { padding: 20px 0; }
+    .brand { font-family: var(--serif); font-size: 1.25rem; font-weight: 700; text-decoration: none; color: var(--on-wall); }
+    .masthead nav a { text-decoration: none; color: var(--on-wall-soft); margin-left: 20px; padding: 4px 0; }
+    .masthead nav a:hover { color: var(--on-wall); }
+    .masthead nav a[aria-current="page"] { color: var(--on-wall); box-shadow: inset 0 -2px 0 var(--brass); }
+
+    .btn-brass {
+      background: linear-gradient(var(--brass-hi), var(--brass)); color: #2A1E10; border: 1px solid #8C6B33;
+      border-radius: 3px; padding: 8px 20px; font-weight: 700;
+    }
+    .btn-brass:hover { background: var(--brass-hi); }
+    .btn-ink { background: var(--ink); color: var(--card); border: 0; border-radius: 3px; padding: 8px 18px; font-weight: 500; }
+    .btn-ink:hover { background: #2C3B63; color: var(--card); }
+    .btn-ink:disabled, .btn-brass:disabled { opacity: .6; }
+    .btn-plain { background: none; border: 0; color: inherit; opacity: .75; padding: 4px 6px; text-decoration: underline; text-underline-offset: 3px; }
+    .btn-plain:hover { opacity: 1; }
+    .btn-plain.danger:hover { color: var(--rule-red); }
+    .back { display: inline-block; margin: 8px 0 20px; color: var(--on-wall-soft); }
+    .back:hover { color: var(--on-wall); }
+
+    .intro { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 40px; padding: 32px 0 28px; }
+    .intro h1 { font-size: clamp(1.95rem, 4.4vw, 3.05rem); line-height: 1.25; margin: 0; max-width: 16em; }
+    .intro form { display: flex; gap: 8px; flex: 0 1 420px; min-width: 0; }
+    .intro input {
+      flex: 1; width: 0; min-width: 0; /* WebKit은 search 입력칸의 기본 폭이 커서 버튼을 밀어낸다 */
+      font-family: var(--serif); font-size: 1.125rem; color: var(--on-wall);
+      padding: 10px 2px; background: transparent; border: 0; border-bottom: 2px solid var(--brass); border-radius: 0;
+    }
+    .intro input::placeholder { color: var(--on-wall-soft); }
+    .intro input:focus { outline: none; border-bottom-color: var(--brass-hi); box-shadow: 0 2px 0 var(--brass-hi); }
+    .search-result { min-height: 1.6em; margin: -12px 0 16px; color: var(--brass-hi); }
+    .search-result .btn-plain { color: var(--on-wall); }
+
+    .bookcase {
+      display: grid; grid-template-columns: 1fr; gap: 14px; padding: 14px; margin-bottom: 72px;
+      background: linear-gradient(90deg, var(--wood-lo), var(--wood) 6%, var(--wood-hi) 50%, var(--wood) 94%, var(--wood-lo));
+      border-radius: 4px; box-shadow: 0 40px 60px -30px rgba(0,0,0,.7);
+    }
+    @media (min-width: 992px) { .bookcase { grid-template-columns: 1fr 1fr; } }
+    .bay { display: flex; flex-direction: column; background: linear-gradient(var(--cavity), #2E1E14 40%, #3A271A); border-radius: 2px; }
+    .books { display: flex; align-items: flex-end; gap: 3px; padding: 30px 18px 0; min-height: 292px; }
+    .plank {
+      position: relative; height: 24px;
+      background: linear-gradient(var(--wood-hi), var(--wood) 45%, var(--wood-lo));
+      box-shadow: 0 -2px 4px rgba(0,0,0,.45);
+    }
+    .plate {
+      position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; white-space: nowrap;
+      font-family: var(--sans); font-size: .75rem; font-weight: 700; letter-spacing: .04em; color: #3A2A12;
+      padding: 1px 12px; border-radius: 2px; border: 1px solid #8C6B33;
+      background: linear-gradient(var(--brass-hi), var(--brass));
+      box-shadow: 0 1px 2px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.5);
+    }
+
+    .spine {
+      --band: color-mix(in srgb, var(--fg) 55%, transparent);
+      position: relative; flex: 0 1 var(--w); min-width: 24px; height: var(--h);
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 22px 0 22px; color: var(--fg); text-decoration: none; border-radius: 2px 2px 0 0;
+      background:
+        linear-gradient(90deg, rgba(0,0,0,.28), rgba(255,255,255,.12) 18%, transparent 45%, rgba(0,0,0,.22)),
+        linear-gradient(transparent 9px, var(--band) 9px 10px, transparent 10px 13px, var(--band) 13px 14px, transparent 14px calc(100% - 14px), var(--band) calc(100% - 14px) calc(100% - 13px), transparent calc(100% - 13px) calc(100% - 10px), var(--band) calc(100% - 10px) calc(100% - 9px), transparent calc(100% - 9px)),
+        var(--bg);
+      box-shadow: 1px 0 0 rgba(0,0,0,.45);
+      transition: translate .18s ease, opacity .25s, filter .25s;
+    }
+    .spine-title {
+      writing-mode: vertical-rl; font-family: var(--serif); font-weight: 700; font-size: .9375rem; line-height: 1.1;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: calc(var(--h) - 100px); letter-spacing: .03em;
+    }
+    .spine-author { writing-mode: vertical-rl; font-size: .6875rem; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 52px; }
+    /* z-index: 책등이 쌓임 맥락을 만들므로, 책등 자체를 올려야 미리보기 카드가 옆 칸 위로 나온다 */
+    .spine:focus-visible { translate: 0 -14px; z-index: 10; }
+    @media (hover: hover) { .spine:hover { translate: 0 -14px; color: var(--fg); z-index: 10; } }
+    .spine { -webkit-tap-highlight-color: rgba(235, 207, 143, .3); touch-action: manipulation; }
+    .spine:focus-visible { outline-color: var(--brass-hi); }
+
+    .peek { display: none; }
+    @media (hover: hover) and (min-width: 992px) {
+      .peek {
+        display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: start;
+        position: absolute; bottom: calc(100% + 12px); left: 50%; translate: -50% 4px; z-index: 5;
+        width: 240px; padding: 12px; background: var(--card); color: var(--ink); border-top: 2px solid var(--rule-red);
+        border-radius: 3px; box-shadow: 0 14px 30px -10px rgba(0,0,0,.6);
+        opacity: 0; pointer-events: none; transition: opacity .15s, translate .15s;
+      }
+      .spine:hover .peek, .spine:focus-visible .peek { opacity: 1; translate: -50% 0; }
+      .peek .cover-frame { width: 52px; height: 76px; }
+      .peek b { display: block; font-family: var(--serif); font-size: .875rem; line-height: 1.4; }
+      .peek small { display: block; color: var(--ink-soft); font-size: .75rem; margin-top: 4px; }
+    }
+
+    .bookcase.searching .spine:not(.hit) { opacity: .22; filter: grayscale(.7); }
+    .bookcase.searching .spine:not(.hit):is(:hover, :focus-visible) { opacity: 1; filter: none; }
+    .spine.hit { translate: 0 -14px; }
+    .spine.hit::before {
+      content: ""; position: absolute; top: -18px; left: 50%; width: 9px; height: 30px; margin-left: -4px;
+      background: var(--rule-red); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+    }
+
+    .drawer-bay { justify-content: center; align-items: center; padding: 36px 18px; min-height: 314px; }
+    .drawer {
+      display: block; width: min(300px, 100%); text-decoration: none; text-align: center; color: var(--on-wall);
+    }
+    .drawer-front {
+      display: grid; place-items: center; gap: 14px; padding: 26px 20px 22px; border-radius: 3px;
+      background: linear-gradient(var(--wood-hi), var(--wood) 60%, var(--wood-lo));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 10px 18px -8px rgba(0,0,0,.7);
+      transition: translate .18s ease;
+    }
+    .drawer:hover .drawer-front, .drawer:focus-visible .drawer-front { translate: 0 6px; }
+    .drawer-label {
+      font-family: var(--serif); font-weight: 700; color: var(--ink); background: var(--card);
+      padding: 4px 18px; border: 3px solid var(--brass); border-radius: 2px; box-shadow: inset 0 0 0 1px #8C6B33;
+    }
+    .drawer-pull { width: 46px; height: 14px; border-radius: 0 0 14px 14px; background: linear-gradient(var(--brass-hi), var(--brass)); box-shadow: 0 2px 3px rgba(0,0,0,.5); }
+    .drawer-count { display: block; margin-top: 14px; color: var(--on-wall-soft); font-size: .875rem; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .bookcase.settle .spine { animation: settle .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 11ms); }
+      @keyframes settle { from { translate: 0 -40px; opacity: 0; } }
+    }
+
+    /* filter: drop-shadow는 WebKit에서 가로 스크롤을 만들어서 box-shadow를 쓴다 */
+    .spread { display: grid; grid-template-columns: 1fr 1.25fr; margin-bottom: 56px; border-radius: 6px; box-shadow: 0 34px 50px -24px rgba(0,0,0,.65); }
+    .page { background: var(--paper); color: var(--ink); padding: 44px 44px 48px; }
+    .verso { border-radius: 6px 0 0 6px; background: linear-gradient(to left, rgba(60,40,20,.16), transparent 48px), var(--paper); display: flex; flex-direction: column; align-items: center; gap: 28px; }
+    .recto { border-radius: 0 6px 6px 0; background: linear-gradient(to right, rgba(60,40,20,.18), transparent 56px), var(--paper); }
+    .verso .cover-frame { width: min(240px, 100%); aspect-ratio: 3 / 4.3; box-shadow: 0 16px 24px -12px rgba(30,20,10,.55); }
+
+    /* 표지 틀: 천 장정 대체 표지를 깔고 실제 이미지를 위에 겹친다.
+       로딩 중이거나 이미지를 못 받으면(그때는 img를 숨김) 대체 표지가 보인다. */
+    .cover-frame {
+      position: relative; display: block; overflow: hidden; color: var(--fg);
+      background: linear-gradient(90deg, rgba(0,0,0,.25), rgba(255,255,255,.1) 8%, transparent 20%), var(--bg);
+    }
+    .cover-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .cover-ph {
+      position: absolute; inset: 8%; display: flex; flex-direction: column; justify-content: center; gap: 10px;
+      text-align: center; border-block: 1px solid color-mix(in srgb, var(--fg) 55%, transparent);
+    }
+    .cover-ph b { font-family: var(--serif); font-size: 1.25rem; line-height: 1.35; }
+    .cover-ph small { font-size: .8125rem; opacity: .8; }
+    .peek .cover-ph b, .peek .cover-ph small { display: none; }
+    .catalog-card {
+      width: 100%; max-width: 320px; margin: 0; padding: 14px 18px; background: var(--card); border-top: 2px solid var(--rule-red);
+      display: grid; grid-template-columns: auto 1fr; gap: 0 16px; font-size: .875rem; border-radius: 2px;
+      box-shadow: 0 1px 0 rgba(30,20,10,.12);
+    }
+    .catalog-card dt, .catalog-card dd { padding: 5px 0; border-bottom: 1px solid var(--rule); margin: 0; }
+    .catalog-card dt { color: var(--ink-soft); font-weight: 400; }
+    .catalog-card dd { font-variant-numeric: tabular-nums; }
+    .recto .shelf-mark { color: var(--ink-soft); font-size: .875rem; margin-bottom: 8px; }
+    .recto h1 { font-size: clamp(1.75rem, 3.6vw, 2.6rem); line-height: 1.3; margin-bottom: 8px; }
+    .recto .byline { color: var(--ink-soft); margin-bottom: 28px; }
+    .recto .desc { font-family: var(--serif); font-size: 1.0625rem; line-height: 1.95; max-width: 34em; margin: 0; }
+    .recto .desc::first-letter { float: left; font-size: 3.4em; line-height: 1; padding: 4px 10px 0 0; font-weight: 700; color: #7B2E2E; }
+
+    .section-title { font-size: 1.25rem; margin-bottom: 16px; color: var(--on-wall); }
+    .count { color: var(--on-wall-soft); font-family: var(--sans); font-weight: 400; font-size: .875rem; font-variant-numeric: tabular-nums; }
+    .records { max-width: 860px; padding-bottom: 80px; }
+    .empty { color: var(--on-wall-soft); padding: 8px 0 24px; }
+
+    .index-card { background: var(--card); border-radius: 3px; position: relative; box-shadow: 0 12px 24px -14px rgba(0,0,0,.6); }
+    .index-card.headed { border-top: 2px solid var(--rule-red); }
+    .ruled {
+      line-height: var(--line);
+      background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px) var(--line));
+      background-attachment: local;
+    }
+    .slips { list-style: none; padding: 0; margin: 0 0 32px; display: grid; gap: 12px; }
+    .slip { display: block; padding: 16px 130px 16px 20px; text-decoration: none; }
+    .slip:hover h3 { text-decoration: underline; }
+    .slip h3 { font-size: 1.0625rem; margin: 0 0 4px; }
+    .slip p { margin: 0; color: var(--ink-soft); font-size: .9375rem; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .slip .stamp { position: absolute; right: 18px; top: 50%; translate: 0 -50%; }
+
+    .stamp {
+      display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15;
+      color: var(--stamp); border: 3px double var(--stamp); border-radius: 4px; padding: 4px 10px;
+      font-weight: 700; font-variant-numeric: tabular-nums; rotate: -7deg; opacity: .88; mix-blend-mode: multiply;
+      font-size: .8125rem; white-space: nowrap;
+    }
+    .stamp small { font-size: .6875rem; font-weight: 500; letter-spacing: .08em; }
+    .stamp.big { font-size: 1.25rem; padding: 8px 16px; border-width: 4px; }
+    .stamp.big small { font-size: .8125rem; }
+
+    .record { margin: 0 0 40px; padding: 28px 28px 32px; max-width: 860px; }
+    .record .of { color: var(--ink-soft); font-size: .875rem; margin-bottom: 4px; }
+    .record h1 { font-size: clamp(1.56rem, 3.5vw, 2.2rem); margin: 0 150px 20px 0; }
+    .record .stamp { position: absolute; right: 28px; top: 28px; }
+    .record .body { font-family: var(--serif); font-size: 1.125rem; white-space: pre-wrap; margin: 0; padding-bottom: 1px; }
+    .record .meta { margin-top: 20px; font-size: .8125rem; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+    .record .meta .actions { margin-left: auto; }
+    @media (prefers-reduced-motion: no-preference) {
+      .record .stamp { animation: thunk .42s cubic-bezier(.2, .9, .3, 1.2) .25s both; }
+      @keyframes thunk { from { scale: 1.6; opacity: 0; } 60% { opacity: .95; } to { scale: 1; opacity: .88; } }
+    }
+
+    .notes { max-width: 860px; padding: 24px 28px 28px; margin-bottom: 80px; border-radius: 3px; background: var(--paper); }
+    .notes h2 { font-size: 1.125rem; margin-bottom: 8px; }
+    .notes .count { color: var(--ink-soft); }
+    .notes ol { list-style: none; padding: 0; margin: 0 0 20px; }
+    .notes li { padding: 14px 0; border-bottom: 1px solid #DDD3BF; }
+    .notes li p { margin: 0 0 4px; white-space: pre-wrap; }
+    .notes .when { font-size: .8125rem; color: var(--ink-soft); display: flex; gap: 12px; align-items: center; }
+    .notes .empty { color: var(--ink-soft); }
+
+    .wall-title { font-size: clamp(1.75rem, 3.6vw, 2.6rem); margin: 24px 0 20px; display: flex; align-items: baseline; gap: 12px; }
+    .ledger { max-width: 960px; margin-bottom: 80px; padding: 28px 0 32px; border-radius: 4px; background: var(--paper); color: var(--ink); box-shadow: 0 30px 40px -24px rgba(0,0,0,.6); }
+    .ledger table { width: 100%; border-collapse: collapse; }
+    .ledger th { font-size: .8125rem; font-weight: 500; color: var(--ink-soft); text-align: left; padding: 0 16px 8px; border-bottom: 2px solid var(--ink); }
+    .ledger td { padding: 0 16px; height: 44px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+    .ledger th:first-child, .ledger td:first-child { width: 72px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-soft); border-right: 3px double var(--rule-red); padding-left: 24px; }
+    .ledger td:nth-child(2) a { font-family: var(--serif); font-weight: 700; text-decoration: none; }
+    .ledger td:nth-child(2) a:hover { text-decoration: underline; }
+    .ledger td:last-child { color: var(--ink-soft); font-size: .875rem; }
+    .ledger tr:hover td { background: rgba(191, 213, 232, .25); }
+
+    .form-card { padding: 20px 24px 24px; }
+    .form-card h2 { font-size: 1.0625rem; margin-bottom: 12px; }
+    .form-label { font-size: .875rem; color: var(--ink-soft); margin-bottom: 4px; }
+    .form-control { color: var(--ink); border-color: #D6DCE0; border-radius: 3px; background-color: var(--card); }
+    .form-control:focus { color: var(--ink); background-color: var(--card); border-color: var(--stamp); box-shadow: 0 0 0 3px rgba(106, 76, 156, .25); }
+    .form-control.is-invalid { border-color: var(--rule-red); }
+    textarea.ruled.form-control { line-height: var(--line); padding-top: 0; font-family: var(--serif); }
+    .field-error { color: var(--rule-red); font-size: .8125rem; margin-top: 4px; }
+
+    .toast-line {
+      position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 10;
+      background: linear-gradient(var(--brass-hi), var(--brass)); color: #2A1E10; font-weight: 500;
+      padding: 10px 18px; border-radius: 3px; font-size: .9375rem; box-shadow: 0 10px 20px -8px rgba(0,0,0,.6);
+      opacity: 0; pointer-events: none; transition: opacity .2s;
+    }
+    .toast-line.show { opacity: 1; }
+    .loading { padding: 80px 0; color: var(--on-wall-soft); }
+
+    @media (max-width: 767.98px) {
+      .container { --bs-gutter-x: 2rem; }
+      .intro { padding-top: 16px; }
+      .intro form { flex-basis: 100%; }
+      .books { padding: 32px 10px 0; gap: 2px; min-height: 270px; }
+      .spread { grid-template-columns: 1fr; }
+      .page { padding: 28px 20px 32px; }
+      .verso, .recto { border-radius: 6px 6px 0 0; background: var(--paper); }
+      .recto { border-radius: 0 0 6px 6px; background: linear-gradient(rgba(60,40,20,.14), transparent 28px), var(--paper); }
+      .record { padding: 20px 16px 24px; }
+      .record h1 { margin-right: 0; margin-top: 56px; }
+      .record .stamp { right: 16px; top: 16px; }
+      .slip { padding: 52px 20px 16px; }
+      .slip .stamp { top: 14px; right: auto; left: 18px; translate: none; rotate: -3deg; }
+      .notes { padding: 20px 16px 24px; }
+      .ledger th:first-child, .ledger td:first-child { width: 48px; padding-left: 8px; }
+      .ledger td:last-child, .ledger th:last-child { display: none; }
+      .masthead nav a { margin-left: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 해시 라우터와 충돌하지 않도록 링크(#app) 대신 버튼으로 포커스만 옮긴다 -->
+  <button type="button" class="visually-hidden-focusable btn-brass position-absolute m-2" style="z-index:20" onclick="document.getElementById('app').focus()">본문으로 건너뛰기</button>
+  <header class="masthead">
+    <div class="container d-flex align-items-center justify-content-between">
+      <a class="brand" href="#/">작은 서재</a>
+      <nav aria-label="주요 메뉴">
+        <a href="#/" data-nav="books">책장</a>
+        <a href="#/threads" data-nav="threads">모든 기록</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="app" class="container" tabindex="-1"></main>
+  <div id="toast" class="toast-line" role="status" aria-live="polite"></div>
+
+  <script>
+  const app = document.getElementById('app');
+  const CSRF = document.querySelector('meta[name="csrf-token"]').content;
+
+  // 사용자가 쓴 글은 반드시 이걸 거쳐서 HTML에 넣는다(XSS 방지).
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const day = (d) => new Date(d).toLocaleDateString('ko-KR');
+  const dateTime = (d) => new Date(d).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
+  const today = () => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD
+  // 알라딘 썸네일(coversum)을 큰 표지로 바꿔 요청하고, 없으면 원래 썸네일로 되돌린다.
+  const bigCover = (url) => url.replace('/coversum/', '/cover500/');
+
+  async function api(path, { method = 'GET', body } = {}) {
+    const res = await fetch('/api/v1' + path, {
+      method,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRFToken': CSRF },
+      body: body && JSON.stringify(body),
+    });
+    if (res.status === 204) return null;
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw { status: res.status, data };
+    return data;
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  const stamp = (date, big = false) =>
+    `<span class="stamp${big ? ' big' : ''}" aria-label="${esc(day(date))}에 읽음"><span>${esc(day(date))}</span><small>읽음</small></span>`;
+
+  // DRF 400 응답({필드: [메시지]})을 각 입력칸 아래에 표시한다.
+  function showErrors(form, err) {
+    form.querySelectorAll('.field-error').forEach((e) => e.remove());
+    form.querySelectorAll('.is-invalid').forEach((e) => e.classList.remove('is-invalid'));
+    if (err.status !== 400 || !err.data) return toast('저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    let first;
+    for (const [name, msgs] of Object.entries(err.data)) {
+      const input = form.elements[name];
+      if (!input) continue;
+      input.classList.add('is-invalid');
+      input.setAttribute('aria-invalid', 'true');
+      input.insertAdjacentHTML('afterend', `<div class="field-error">${esc([].concat(msgs).join(' '))}</div>`);
+      first ??= input;
+    }
+    first?.focus();
+  }
+
+  const formData = (form) => Object.fromEntries(new FormData(form));
+  // 주소창에 잘못된 %가 들어와도 화면이 깨지지 않게 한다.
+  const safeDecode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+
+  // 요청이 끝날 때까지 제출 버튼을 잠가 같은 글이 두 번 저장되는 걸 막는다.
+  function onSubmit(form, handler) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (form.dataset.busy) return; // Enter 연타처럼 버튼을 거치지 않는 제출도 막는다
+      const btn = form.querySelector('[type="submit"]');
+      form.dataset.busy = btn.disabled = true;
+      try { await handler(); } catch (err) { showErrors(form, err); } finally { delete form.dataset.busy; btn.disabled = false; }
+    });
+  }
+
+  // 책등 색(천 장정 색, 글자색). API에 색 정보가 없으므로 id로 고정 배정한다.
+  const CLOTH = [
+    ['#7B2E2E', '#F1D9A8'], ['#2F4A6B', '#E9D9B4'], ['#3E5B3A', '#EBDDB5'], ['#B08A3E', '#2A1E10'],
+    ['#5A4A6E', '#EADCC0'], ['#8C5A3C', '#F3E2C4'], ['#D9CBB0', '#3A2A1A'], ['#2D3B3A', '#D8C69A'],
+  ];
+
+  function spine(b, i) {
+    const [bg, fg] = CLOTH[(b.id * 5) % CLOTH.length];
+    const name = b.title.split(' - ')[0];
+    const h = 196 + ((b.id * 37) % 62);
+    const w = 36 + Math.min(name.length, 16) * 1.4;
+    return `
+      <a class="spine" href="#/books/${b.id}" data-id="${b.id}" aria-label="${esc(b.title)}, ${esc(b.author)}"
+         style="--bg:${bg};--fg:${fg};--h:${h}px;--w:${w}px;--i:${i}">
+        <span class="spine-title" aria-hidden="true">${esc(name)}</span>
+        <span class="spine-author" aria-hidden="true">${esc(b.author)}</span>
+        <span class="peek" aria-hidden="true">
+          ${cover(b)}
+          <span><b>${esc(b.title)}</b><small>${esc(b.author)}</small></span>
+        </span>
+      </a>`;
+  }
+
+  function cover(b, { big = false } = {}) {
+    const [bg, fg] = CLOTH[(b.id * 5) % CLOTH.length];
+    const img = big
+      ? `<img src="${esc(bigCover(b.cover))}" data-fallback="${esc(b.cover)}" alt="${esc(b.title)} 표지" width="240" height="344" referrerpolicy="no-referrer">`
+      : `<img src="${esc(b.cover)}" alt="" width="52" height="76" loading="lazy" referrerpolicy="no-referrer">`;
+    return `
+      <span class="cover-frame" style="--bg:${bg};--fg:${fg}">
+        <span class="cover-ph" aria-hidden="true"><b>${esc(b.title.split(' - ')[0])}</b><small>${esc(b.author)}</small></span>
+        ${img}
+      </span>`;
+  }
+
+  // 표지 이미지 실패 처리(error는 버블링되지 않아서 캡처 단계에서 받는다).
+  // 대체 주소가 있으면 한 번 더 시도하고, 그것도 실패하면 img를 숨겨 아래 대체 표지를 보여준다.
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || !img.closest('.cover-frame')) return;
+    if (img.dataset.fallback && img.src !== img.dataset.fallback) img.src = img.dataset.fallback;
+    else img.hidden = true;
+  }, true);
+
+  let settled = false; // 책이 꽂히는 애니메이션은 처음 한 번만
+
+  async function viewHome(qParam) {
+    const initialQ = safeDecode(qParam ?? '');
+    const [categories, threads] = await Promise.all([api('/categories/'), api('/threads/')]);
+    const shelves = await Promise.all(categories.map((c) => api(`/books/?category=${c.id}`)));
+    let i = 0;
+
+    app.innerHTML = `
+      <section class="intro">
+        <h1>책장에서 한 권 꺼내 읽은 기록을 남겨 보세요</h1>
+        <form id="search" role="search">
+          <label for="q" class="visually-hidden">책 제목이나 작가</label>
+          <input id="q" name="q" type="search" value="${esc(initialQ)}" placeholder="책 제목이나 작가 이름…" autocomplete="off">
+          <button class="btn-brass" type="submit">찾기</button>
+        </form>
+      </section>
+      <p class="search-result" id="search-result" aria-live="polite"></p>
+      <div class="bookcase${settled ? '' : ' settle'}">
+        ${categories.map((c, n) => `
+          <section class="bay" aria-labelledby="shelf-${c.id}">
+            <div class="books">${shelves[n].map((b) => spine(b, i++)).join('')}</div>
+            <div class="plank"><h2 class="plate" id="shelf-${c.id}">${esc(c.name)}</h2></div>
+          </section>`).join('')}
+        <div class="bay drawer-bay">
+          <a class="drawer" href="#/threads">
+            <span class="drawer-front"><span class="drawer-label">독서 기록</span><span class="drawer-pull"></span></span>
+            <span class="drawer-count">${threads.length}장의 기록 꺼내 보기</span>
+          </a>
+        </div>
+      </div>
+    `;
+    settled = true;
+
+    const bookcase = app.querySelector('.bookcase');
+    const result = app.querySelector('#search-result');
+    const clear = () => {
+      bookcase.classList.remove('searching');
+      bookcase.querySelectorAll('.hit').forEach((s) => s.classList.remove('hit'));
+      result.textContent = '';
+    };
+
+    const form = app.querySelector('#search');
+
+    async function search(q) {
+      const books = await api('/books/search/?q=' + encodeURIComponent(q));
+      clear();
+      if (!Array.isArray(books)) { result.textContent = books.message; form.q.focus(); return; }
+      if (!books.length) { result.textContent = `‘${q}’와 맞는 책이 없어요. 제목의 일부나 작가 이름으로 찾아보세요.`; return; }
+      const ids = new Set(books.map((b) => b.id));
+      bookcase.classList.add('searching');
+      bookcase.querySelectorAll('.spine').forEach((s) => s.classList.toggle('hit', ids.has(Number(s.dataset.id))));
+      result.innerHTML = `‘${esc(q)}’ ${books.length}권에 책갈피를 꽂았어요. <button type="button" class="btn-plain">책갈피 빼기</button>`;
+      result.querySelector('button').addEventListener('click', () => {
+        clear(); form.q.value = ''; history.pushState(null, '', '#/'); form.q.focus();
+      });
+      const first = bookcase.querySelector('.hit');
+      // 포커스는 옮기지 않는다: 옮기면 미리보기 카드가 결과 문구를 가린다(결과는 aria-live 문구로 읽힌다).
+      first.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+
+    // 검색어를 주소(#/?q=)에 남겨 새로고침·공유·뒤로 가기 때도 책갈피가 그대로 보이게 한다.
+    // pushState는 hashchange를 일으키지 않아서 책장을 다시 그리지 않는다.
+    onSubmit(form, async () => {
+      const q = form.q.value.trim();
+      const hash = q ? `#/?q=${encodeURIComponent(q)}` : '#/';
+      if (location.hash !== hash) history.pushState(null, '', hash);
+      await search(q);
+    });
+    if (initialQ) await search(initialQ);
+  }
+
+  async function viewBook(id) {
+    const b = await api(`/books/${id}/`);
+    document.title = `${b.title} | 작은 서재`;
+    app.innerHTML = `
+      <a class="back" href="#/">책장으로 돌아가기</a>
+      <article class="spread">
+        <div class="page verso">
+          ${cover(b, { big: true })}
+          <dl class="catalog-card">
+            <dt>출판사</dt><dd>${esc(b.publisher)}</dd>
+            <dt>출간일</dt><dd>${esc(day(b.pub_date))}</dd>
+            <dt>회원 평점</dt><dd>${esc(b.customer_review_rank)} / 10</dd>
+            <dt>ISBN</dt><dd>${esc(b.isbn)}</dd>
+          </dl>
+        </div>
+        <div class="page recto">
+          <p class="shelf-mark">${esc(b.category.name)}</p>
+          <h1>${esc(b.title)}</h1>
+          <p class="byline">${esc(b.author)} 지음</p>
+          <p class="desc">${esc(b.description)}</p>
+        </div>
+      </article>
+
+      <section class="records" aria-labelledby="records-h">
+        <h2 class="section-title" id="records-h">이 책의 독서 기록 <span class="count">${b.num_of_threads}편</span></h2>
+        ${b.threads.length ? `<ul class="slips">${b.threads.map((t) => `
+          <li><a class="slip index-card headed" href="#/threads/${t.id}">
+            <h3>${esc(t.title)}</h3>
+            <p>${esc(t.content)}</p>
+            ${stamp(t.reading_date)}
+          </a></li>`).join('')}</ul>`
+          : `<p class="empty">아직 남긴 기록이 없어요. 이 책의 첫 기록을 남겨 보세요.</p>`}
+
+        <form id="new-thread" class="index-card headed form-card" novalidate>
+          <h2>기록 남기기</h2>
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label" for="t-title">제목</label>
+              <input class="form-control" id="t-title" name="title" maxlength="100" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="t-date">읽은 날</label>
+              <input class="form-control" id="t-date" name="reading_date" type="date" value="${today()}" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="t-content">감상</label>
+              <textarea class="form-control ruled" id="t-content" name="content" rows="5" required></textarea>
+            </div>
+            <div class="col-12 text-end"><button class="btn-ink" type="submit">기록 남기기</button></div>
+          </div>
+        </form>
+      </section>
+    `;
+    const newThread = app.querySelector('#new-thread');
+    onSubmit(newThread, async () => {
+      const t = await api(`/books/${id}/threads/`, { method: 'POST', body: formData(newThread) });
+      toast('기록을 남겼어요');
+      location.hash = `#/threads/${t.id}`;
+    });
+  }
+
+  async function viewThreads() {
+    const threads = await api('/threads/');
+    app.innerHTML = `
+      <h1 class="wall-title">모든 기록 <span class="count">${threads.length}편</span></h1>
+      ${threads.length ? `
+        <div class="ledger">
+          <table>
+            <thead><tr><th scope="col">번호</th><th scope="col">기록</th><th scope="col">읽은 책</th></tr></thead>
+            <tbody>${threads.map((t) => `
+              <tr><td>${t.id}</td><td><a href="#/threads/${t.id}">${esc(t.title)}</a></td><td>${esc(t.book.title)}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`
+        : `<p class="empty">아직 기록이 없어요. <a href="#/">책장에서 책을 꺼내</a> 첫 기록을 남겨 보세요.</p>`}
+    `;
+  }
+
+  async function viewThread(id) {
+    const t = await api(`/threads/${id}/`);
+    document.title = `${t.title} | 작은 서재`;
+    const edited = t.updated_at !== t.created_at;
+    app.innerHTML = `
+      <button class="btn-plain back ps-0" type="button" id="back">뒤로 가기</button>
+      <article class="record index-card headed" id="record">
+        <p class="of">읽은 책 『${esc(t.book.title)}』</p>
+        <h1>${esc(t.title)}</h1>
+        ${stamp(t.reading_date, true)}
+        <p class="body ruled">${esc(t.content)}</p>
+        <div class="meta">
+          <span>${esc(dateTime(t.created_at))}에 씀</span>${edited ? `<span>${esc(dateTime(t.updated_at))}에 고침</span>` : ''}
+          <span class="actions">
+            <button class="btn-plain" type="button" id="edit">고치기</button>
+            <button class="btn-plain danger" type="button" id="delete">지우기</button>
+          </span>
+        </div>
+      </article>
+
+      <section class="notes paper" aria-labelledby="notes-h">
+        <h2 id="notes-h">메모 <span class="count">${t.num_of_comments}개</span></h2>
+        ${t.comments.length ? `<ol>${t.comments.map((c) => `
+          <li data-id="${c.id}">
+            <p>${esc(c.content)}</p>
+            <div class="when">
+              <span>${esc(dateTime(c.created_at))}</span>
+              <button class="btn-plain" type="button" data-act="edit">고치기</button>
+              <button class="btn-plain danger" type="button" data-act="delete">지우기</button>
+            </div>
+          </li>`).join('')}</ol>` : `<p class="empty">아직 메모가 없어요.</p>`}
+        <form id="new-comment" novalidate>
+          <label class="form-label" for="c-content">이 기록에 메모 남기기</label>
+          <textarea class="form-control" id="c-content" name="content" rows="3" required></textarea>
+          <div class="text-end mt-3"><button class="btn-ink" type="submit">메모 남기기</button></div>
+        </form>
+      </section>
+    `;
+
+    app.querySelector('#back').addEventListener('click', () => history.length > 1 ? history.back() : (location.hash = '#/threads'));
+
+    app.querySelector('#delete').addEventListener('click', async () => {
+      if (!confirm('이 기록과 달린 메모를 모두 지울까요?')) return;
+      await api(`/threads/${id}/`, { method: 'DELETE' });
+      toast('기록을 지웠어요');
+      location.hash = '#/threads';
+    });
+
+    app.querySelector('#edit').addEventListener('click', () => {
+      const card = app.querySelector('#record');
+      card.innerHTML = `
+        <form id="edit-thread" novalidate>
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label" for="e-title">제목</label>
+              <input class="form-control" id="e-title" name="title" value="${esc(t.title)}" maxlength="100" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="e-date">읽은 날</label>
+              <input class="form-control" id="e-date" name="reading_date" type="date" value="${esc(t.reading_date)}" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="e-content">감상</label>
+              <textarea class="form-control ruled" id="e-content" name="content" rows="6" required>${esc(t.content)}</textarea>
+            </div>
+            <div class="col-12 d-flex justify-content-end gap-2">
+              <button class="btn-plain" type="button" id="cancel">그만두기</button>
+              <button class="btn-ink" type="submit">고친 내용 저장</button>
+            </div>
+          </div>
+        </form>`;
+      card.querySelector('#e-title').focus();
+      card.querySelector('#cancel').addEventListener('click', () => viewThread(id));
+      const editForm = card.querySelector('form');
+      onSubmit(editForm, async () => {
+        await api(`/threads/${id}/`, { method: 'PUT', body: formData(editForm) });
+        toast('고친 내용을 저장했어요');
+        viewThread(id);
+      });
+    });
+
+    const newComment = app.querySelector('#new-comment');
+    onSubmit(newComment, async () => {
+      await api(`/threads/${id}/comments/`, { method: 'POST', body: formData(newComment) });
+      toast('메모를 남겼어요');
+      await viewThread(id);
+      app.querySelector('.notes li:last-child')?.scrollIntoView({ block: 'center' });
+    });
+
+    app.querySelectorAll('.notes li').forEach((li) => {
+      const cid = li.dataset.id;
+      li.querySelector('[data-act="delete"]').addEventListener('click', async () => {
+        if (!confirm('이 메모를 지울까요?')) return;
+        await api(`/comments/${cid}/`, { method: 'DELETE' });
+        toast('메모를 지웠어요');
+        viewThread(id);
+      });
+      li.querySelector('[data-act="edit"]').addEventListener('click', () => {
+        const text = li.querySelector('p').textContent;
+        li.innerHTML = `
+          <form novalidate>
+            <label class="visually-hidden" for="ec-${cid}">메모 고치기</label>
+            <textarea class="form-control" id="ec-${cid}" name="content" rows="3" required>${esc(text)}</textarea>
+            <div class="d-flex justify-content-end gap-2 mt-2">
+              <button class="btn-plain" type="button">그만두기</button>
+              <button class="btn-ink" type="submit">저장</button>
+            </div>
+          </form>`;
+        const form = li.querySelector('form');
+        form.content.focus();
+        form.querySelector('button[type="button"]').addEventListener('click', () => viewThread(id));
+        onSubmit(form, async () => {
+          await api(`/comments/${cid}/`, { method: 'PUT', body: formData(form) });
+          toast('메모를 고쳤어요');
+          viewThread(id);
+        });
+      });
+    });
+  }
+
+  const routes = [
+    [/^#\/books\/(\d+)$/, viewBook, 'books'],
+    [/^#\/threads\/(\d+)$/, viewThread, 'threads'],
+    [/^#\/threads$/, viewThreads, 'threads'],
+    [/^(?:#\/?)?(?:\?q=([^&]*))?$/, viewHome, 'books'],
+  ];
+
+  async function route() {
+    const hash = location.hash;
+    const [re, view, nav] = routes.find(([re]) => re.test(hash)) ?? routes[routes.length - 1];
+    document.querySelectorAll('[data-nav]').forEach((a) => a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    document.title = '작은 서재';
+    app.innerHTML = '<p class="loading">책장을 여는 중…</p>';
+    // 화면 안에서 스크롤·포커스를 옮길 수 있도록(검색 결과로 이동 등) 초기화는 그리기 전에 한다.
+    window.scrollTo(0, 0);
+    app.focus({ preventScroll: true });
+    try {
+      await view(...(hash.match(re) || []).slice(1));
+    } catch (err) {
+      app.innerHTML = err?.status === 404
+        ? '<p class="empty">찾는 책이나 기록이 서재에 없어요. 이미 지워졌을 수 있어요. <a href="#/">책장으로 돌아가기</a></p>'
+        : '<p class="empty">서버에 연결하지 못했어요. 서버가 켜져 있는지 확인하고 새로고침해 주세요.</p>';
+    }
+  }
+
+  window.addEventListener('hashchange', route);
+  route();
+  </script>
+</body>
+</html>
